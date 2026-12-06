@@ -1,7 +1,12 @@
+import os
+os.environ['MPLBACKEND'] = 'Agg'
 import requests
 import pandas as pd
 import os
 from datetime import date
+import matplotlib
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 
 # My camping location
 LATITUDE = 37.865101
@@ -23,7 +28,7 @@ def get_historical_weather(lat, lon, start_date, end_date):  # ← just added
         "daily": "temperature_2m_max,temperature_2m_min",
         "timezone": "America/Los_Angeles"
     }
-    response = requests.get(url, params=params)
+    response = requests.get(url, params=params, timeout = 10)
     return response.json()
 
 def get_forecast(lat, lon):
@@ -35,7 +40,7 @@ def get_forecast(lat, lon):
         "timezone": "America/Los_Angeles",
         "forecast_days": 7
     }
-    response = requests.get(url, params=params)
+    response = requests.get(url, params=params, timeout = 10)
     return response.json()
 
 today = date.today()
@@ -105,12 +110,13 @@ current_time = current_data['current']['time']
 
 current_temp = current_data['current']['temperature_2m']
 current_time = current_data['current']['time']
-temp_f = round(current_temp * 9/5 + 32, 1)
+temp_c = current_temp
+temp_f = round(temp_c * 9/5 + 32, 1)
 
 log_df = pd.DataFrame({
     "date": [str(today)],
     "time": [current_time],
-    "temperature_2m": [current_temp],
+    "temperature_2m": [temp_c],
     "temp_f": [temp_f]
 })
 
@@ -123,3 +129,65 @@ log_df.to_csv(
 )
 
 print(f"Logged current temperature: {current_temp} degrees C at {current_time}")
+
+def generate_dashboard():
+    df = pd.read_csv("daily_log.csv", skipinitialspace=True)
+    df["datetime"] = pd.to_datetime(df["time"])
+    df = df.sort_values("datetime")
+    fig, ax = plt.subplots(figsize=(10, 5))
+    ax.plot(
+        df["datetime"],
+        df["temp_f"],
+        color="steelblue",
+        linewidth=2,
+        marker="o",
+        markersize=5,
+        label="Temp (°F)"
+    )
+    max_idx = df["temp_f"].idxmax()
+    min_idx = df["temp_f"].idxmin()
+
+    ax.scatter(
+        df.loc[max_idx, "datetime"],
+        df.loc[max_idx, "temp_f"],
+        color="red",
+        zorder=5,
+        label=f"Max: {df.loc[max_idx, 'temp_f']}°F"
+    )
+
+    ax.scatter(
+        df.loc[min_idx, "datetime"],
+        df.loc[min_idx, "temp_f"],
+        color="blue",
+        zorder=5,
+        label=f"Min: {df.loc[min_idx, 'temp_f']}°F"
+    )
+
+    ax.annotate(
+        f"Max: {df.loc[max_idx, 'temp_f']}°F",
+        xy=(df.loc[max_idx, "datetime"], df.loc[max_idx, "temp_f"]),
+        xytext=(10, 10),
+        textcoords="offset points",
+        color="red",
+        fontsize=9
+    )
+
+    ax.annotate(
+        f"Min: {df.loc[min_idx, 'temp_f']}°F",
+        xy=(df.loc[min_idx, "datetime"], df.loc[min_idx, "temp_f"]),
+        xytext=(10, -15),
+        textcoords="offset points",
+        color="blue",
+        fontsize=9
+    )
+
+    ax.set_ylim(df["temp_f"].min() - 5, df["temp_f"].max() + 8)
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%d %H:%M"))
+    plt.xticks(rotation=45)
+    ax.set_title("My City Temperature Dashboard")
+    ax.set_ylabel("Temperature (°F)")
+    ax.legend()
+    plt.tight_layout()
+    plt.savefig("dashboard.png", dpi=150)
+    plt.close()
+generate_dashboard()
