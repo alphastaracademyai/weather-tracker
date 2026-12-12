@@ -140,11 +140,11 @@ def generate_dashboard(df):
     fig = go.Figure()
 
     fig.add_scatter(
-        x=df["datetime"], y=df["temp_f"],
+        x=df["date"], y=df["temp_f"],
         mode="lines+markers", name="Temp (F)"
     )
     fig.add_scatter(
-        x=[df.loc[max_idx, "datetime"]],
+        x=[df.loc[max_idx, "date"]],
         y=[df.loc[max_idx, "temp_f"]],
         mode="markers+text",
         marker=dict(color="red", size=14, symbol="star"),
@@ -152,7 +152,7 @@ def generate_dashboard(df):
         textposition="top right", name="Max"
     )
     fig.add_scatter(
-        x=[df.loc[min_idx, "datetime"]],
+        x=[df.loc[min_idx, "date"]],
         y=[df.loc[min_idx, "temp_f"]],
         mode="markers+text",
         marker=dict(color="royalblue", size=14, symbol="star"),
@@ -163,4 +163,4 @@ def generate_dashboard(df):
     fig.write_html("dashboard.html", include_plotlyjs="cdn")
     print("Dashboard saved to dashboard.html")
     
-generate_dashboard(df)
+generate_dashboard(log_df)
