@@ -2,4 +2,4 @@ pandas
 requests
 matplotlib
 plotly
-Streamlit
+streamlit
